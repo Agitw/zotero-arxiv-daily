@@ -106,8 +106,10 @@ class OpenAlexRetriever(BaseRetriever):
 
     def _get_with_retries(self, params: dict[str, Any]):
         attempts = max(1, int(self.retriever_config.get("request_retry_attempts") or 2))
+        key = self.retriever_config.get("api_key")
+        options = {"headers": {"Authorization": f"Bearer {key}"}} if key else {}
         for attempt in range(attempts):
-            response = requests.get(self.api_url, params=params, timeout=(10, 60))
+            response = requests.get(self.api_url, params=params, timeout=(10, 60), **options)
             try:
                 response.raise_for_status()
                 return response

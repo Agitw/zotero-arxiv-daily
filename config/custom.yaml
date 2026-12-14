@@ -43,6 +43,7 @@ source:
     per_page: 200
     max_results: 3000
     mailto: null
+    api_key: ${oc.env:OPENALEX_API_KEY,''}
     issns:
       # Broad, internationally prominent journals
       - "0028-0836" # Nature
@@ -175,6 +176,11 @@ reranker:
     max_evidence_abstract_chars: 500
     deepseek_score_weight: 0.7
     generation_kwargs:
-      max_tokens: 128
+      max_tokens: 512
+      extra_body:
+        thinking:
+          type: disabled
+      response_format:
+        type: json_object
     encode_kwargs:
       normalize_embeddings: true

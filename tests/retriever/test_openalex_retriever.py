@@ -8,6 +8,19 @@ from omegaconf import open_dict
 from zotero_arxiv_daily.retriever.openalex_retriever import OpenAlexRetriever
 
 
+def test_openalex_key_is_only_in_header(config, monkeypatch):
+    with open_dict(config.source):
+        config.source.openalex = {"issns": ["1549-9618"], "api_key": "test-key"}
+
+    def get(url, params, timeout, headers):
+        assert headers == {"Authorization": "Bearer test-key"}
+        assert "test-key" not in url and "test-key" not in str(params)
+        return SimpleNamespace(raise_for_status=lambda: None, json=lambda: {"results": []})
+
+    monkeypatch.setattr(requests, "get", get)
+    assert OpenAlexRetriever(config)._retrieve_raw_papers() == []
+
+
 def test_openalex_retriever_returns_articles_with_reconstructed_abstract(config, monkeypatch):
     response_body = {
         "results": [

@@ -47,6 +47,7 @@ jobs:
       - name: Run script
         env:
           ZOTERO_ID: ${{ secrets.ZOTERO_ID }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           ZOTERO_KEY: ${{ secrets.ZOTERO_KEY }}
           SENDER: ${{ secrets.SENDER }}
           RECEIVER: ${{ secrets.RECEIVER }}
