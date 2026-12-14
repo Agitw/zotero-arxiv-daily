@@ -166,6 +166,7 @@ reranker:
     cache_path: .cache/zotero-corpus-embeddings.json
     cache_build_batch_size: 128
     llm_candidate_num: 100
+    llm_interest_slots: 10
     llm_global_candidate_num: 70
     llm_high_impact_candidate_num: 30
     evidence_per_candidate: 5

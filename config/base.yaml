@@ -68,6 +68,7 @@ reranker:
     cache_path: .cache/zotero-corpus-embeddings.json # Weekly corpus embedding cache path restored by GitHub Actions cache.
     cache_build_batch_size: 128 # Corpus embeddings to encode before checkpointing cache progress. Example: 128
     llm_candidate_num: 100 # Only the top N embedding candidates are sent to the LLM for final scoring.
+    llm_interest_slots: 0 # Within the non-global budget, before venue selection.
     llm_global_candidate_num: 70 # Highest embedding-ranked candidates guaranteed LLM scoring within llm_candidate_num.
     llm_high_impact_candidate_num: 30 # Remaining LLM slots reserved for configured high-impact journals.
     llm_high_impact_min_score: 0.20 # Minimum embedding relevance for a high-impact reserve candidate.

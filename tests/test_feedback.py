@@ -11,6 +11,15 @@ from zotero_arxiv_daily.feedback import (
 )
 
 
+def test_topic_aliases_count_once_and_do_not_cross_fields():
+    paper = make_sample_paper(title="All–atom co-folding", abstract="Benchmarks", score=5.0)
+    apply_feedback([paper], {
+        "positive_keywords": ["all-atom cofolding", "All atom co-folding"],
+        "negative_keywords": ["cofolding benchmarks"],
+    })
+    assert paper.score == 6.2
+
+
 def test_load_feedback_profile_returns_empty_profile_when_path_is_missing(tmp_path):
     profile = load_feedback_profile(tmp_path / "missing.json")
 

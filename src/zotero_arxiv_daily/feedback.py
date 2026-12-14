@@ -109,13 +109,13 @@ def _score_adjustment(paper: Paper, profile: FeedbackProfile) -> tuple[float, li
             adjustment -= 1.0
             reasons.append("根据反馈标记为已读，降低重复推送优先级")
 
-    text = f"{paper.title}\n{paper.abstract}".lower()
-    positive_hits = _matching_terms(text, profile.positive_keywords)
+    text = f"{paper.title}\n{paper.abstract}"
+    positive_hits = _matching_topics(text, profile.positive_keywords)
     if positive_hits:
         adjustment += min(2.5, 1.2 * len(positive_hits))
         reasons.append(f"命中反馈偏好关键词：{', '.join(positive_hits[:3])}")
 
-    negative_hits = _matching_terms(text, profile.negative_keywords)
+    negative_hits = _matching_topics(text, profile.negative_keywords)
     if negative_hits:
         adjustment -= min(3.5, 1.5 * len(negative_hits))
         reasons.append(f"命中负反馈关键词：{', '.join(negative_hits[:3])}")
@@ -132,6 +132,22 @@ def _score_adjustment(paper: Paper, profile: FeedbackProfile) -> tuple[float, li
         reasons.append(f"来自负反馈期刊：{blocked_venue_hits[0]}")
 
     return adjustment, reasons
+
+
+def _normalize_topic(text: str) -> str:
+    text = re.sub(r"[-‐‑‒–—−\s]+", " ", text.casefold()).strip()
+    return re.sub(r"\bco folding\b", "cofolding", text)
+
+
+def _matching_topics(text: str, terms: list[str]) -> list[str]:
+    # Keep title and abstract separate so phrases cannot span the two fields.
+    fields = [_normalize_topic(field) for field in text.split("\n", 1)]
+    hits = {}
+    for term in terms:
+        needle = _normalize_topic(term)
+        if needle and any(needle in field for field in fields):
+            hits.setdefault(needle, term)
+    return list(hits.values())
 
 
 def _matching_terms(text: str, terms: list[str]) -> list[str]:

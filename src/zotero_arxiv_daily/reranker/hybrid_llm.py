@@ -11,6 +11,8 @@ from omegaconf import OmegaConf
 from .base import BaseReranker, get_venue_bonus, register_reranker
 from .llm import _as_plain_dict, _extract_scores
 from ..protocol import CorpusPaper, Paper
+from ..feedback import load_feedback_profile, _matching_topics
+from ..interests import load_interests, match_interests
 
 
 class LocalEmbeddingClient:
@@ -87,7 +89,9 @@ class HybridLlmReranker(BaseReranker):
                 score,
             )
 
-        llm_candidate_indices = self.select_llm_candidate_indices(candidates, embedding_scores)
+        weights = load_interests()
+        matches = [match_interests(paper, weights) for paper in candidates]
+        llm_candidate_indices = self.select_llm_candidate_indices(candidates, embedding_scores, matches)
         if len(llm_candidate_indices) < len(candidates):
             logger.info(
                 f"DeepSeek scoring limited to top {len(llm_candidate_indices)} "
@@ -152,12 +156,19 @@ class HybridLlmReranker(BaseReranker):
                     "error": batch_error,
                 }
             )
+        for paper, (bonus, topic) in zip(candidates, matches):
+            if bonus:
+                paper.score += bonus
+                paper.recommendation_reason = (
+                    f"{paper.recommendation_reason or ''}；近期收藏主题：{topic} (+{bonus:.2f})"
+                ).lstrip("；")
         return sorted(candidates, key=lambda paper: paper.score or 0.0, reverse=True)
 
     def select_llm_candidate_indices(
         self,
         candidates: list[Paper],
         embedding_scores: list[float],
+        matches: list[tuple[float, str]] | None = None,
     ) -> list[int]:
         for paper in candidates:
             paper.llm_selection_reason = None
@@ -188,6 +199,25 @@ class HybridLlmReranker(BaseReranker):
         for idx in selected:
             candidates[idx].llm_selection_reason = "global"
 
+        slots = min(limit - global_limit, max(0, int(self.hybrid_config.get("llm_interest_slots", 0))))
+        if slots:
+            profile = load_feedback_profile(self.config.executor.get("feedback_path"))
+            interested = []
+            for idx in ranked[global_limit:]:
+                if not np.isfinite(embedding_scores[idx]) or embedding_scores[idx] < minimum_score:
+                    continue
+                paper = candidates[idx]
+                text = f"{paper.title}\n{paper.abstract}"
+                bonus = matches[idx][0] if matches else 0.0
+                if not bonus and not _matching_topics(text, profile.positive_keywords):
+                    continue
+                if not _matching_topics(text, profile.negative_keywords):
+                    interested.append((embedding_scores[idx] + bonus / 10, idx))
+            for _, idx in sorted(interested, key=lambda item: -item[0])[:slots]:
+                selected.append(idx)
+                selected_set.add(idx)
+                candidates[idx].llm_selection_reason = "interest_reserve"
+
         reserve_candidates = [
             idx
             for idx in ranked
@@ -195,7 +225,7 @@ class HybridLlmReranker(BaseReranker):
             and np.isfinite(embedding_scores[idx])
             and embedding_scores[idx] >= minimum_score
             and get_venue_bonus(candidates[idx], venue_bonuses) > 0.0
-        ][:reserve_limit]
+        ][:min(reserve_limit, limit - len(selected))]
         for idx in reserve_candidates:
             selected.append(idx)
             selected_set.add(idx)

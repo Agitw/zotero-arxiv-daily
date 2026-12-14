@@ -1,6 +1,11 @@
 name: Send emails daily
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run ranking without sending email or saving delivery history"
+        type: boolean
+        default: true
   schedule:
     # 06:00 Asia/Shanghai daily (22:00 UTC on the previous calendar day).
     - cron: '0 22 * * *'
@@ -45,6 +50,7 @@ jobs:
 
       - name: Run script
         env:
+          SKIP_EMAIL: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
           ZOTERO_ID: ${{ secrets.ZOTERO_ID }}
           ZOTERO_KEY: ${{ secrets.ZOTERO_KEY }}
           SENDER: ${{ secrets.SENDER }}
@@ -62,7 +68,7 @@ jobs:
           uv run src/zotero_arxiv_daily/main.py
 
       - name: Save recommendation history
-        if: success() && hashFiles('.cache/recommendation-history.json') != ''
+        if: success() && !inputs.dry_run && hashFiles('.cache/recommendation-history.json') != ''
         uses: actions/cache/save@v4
         with:
           path: .cache/recommendation-history.json

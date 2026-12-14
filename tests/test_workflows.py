@@ -29,3 +29,14 @@ def test_daily_email_schedule_runs_at_six_am_shanghai_time():
 
     assert "cron: '0 22 * * *'" in workflow
     assert "06:00 Asia/Shanghai" in workflow
+
+
+def test_manual_preview_is_default_and_does_not_save_history():
+    import yaml
+
+    workflow = yaml.safe_load((Path(__file__).parents[1] / ".github/workflows/main.yml").read_text())
+    triggers = workflow.get("on", workflow.get(True))
+    assert triggers["workflow_dispatch"]["inputs"]["dry_run"]["default"] is True
+    steps = {step["name"]: step for step in workflow["jobs"]["calculate-and-send"]["steps"]}
+    assert "github.event_name == 'workflow_dispatch' && inputs.dry_run" in steps["Run script"]["env"]["SKIP_EMAIL"]
+    assert "!inputs.dry_run" in steps["Save recommendation history"]["if"]
