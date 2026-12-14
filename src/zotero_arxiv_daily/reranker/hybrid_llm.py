@@ -90,7 +90,7 @@ class HybridLlmReranker(BaseReranker):
             )
 
         weights = load_interests()
-        matches = [match_interests(paper, weights) for paper in candidates]
+        matches = [match_interests(paper, weights, self.hybrid_config) for paper in candidates]
         llm_candidate_indices = self.select_llm_candidate_indices(candidates, embedding_scores, matches)
         if len(llm_candidate_indices) < len(candidates):
             logger.info(
@@ -160,7 +160,7 @@ class HybridLlmReranker(BaseReranker):
             if bonus:
                 paper.score += bonus
                 paper.recommendation_reason = (
-                    f"{paper.recommendation_reason or ''}；近期收藏主题：{topic} (+{bonus:.2f})"
+                    f"{paper.recommendation_reason or ''}；研究兴趣：{topic} (+{bonus:.2f})"
                 ).lstrip("；")
         return sorted(candidates, key=lambda paper: paper.score or 0.0, reverse=True)
 

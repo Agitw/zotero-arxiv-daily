@@ -6,7 +6,21 @@ import pytest
 from omegaconf import OmegaConf
 
 from tests.canned_responses import make_sample_paper, make_sample_corpus
-from zotero_arxiv_daily.interests import topic_weights, load_interests
+from zotero_arxiv_daily.interests import topic_weights, load_interests, match_interests
+
+
+@pytest.mark.parametrize("title,expected", [
+    ("Diffusion models for de novo protein design", .6),
+    ("AI蛋白质设计", .6),
+    ("Protein conformational ensemble representation learning", .8),
+    ("蛋白质构象集合表征学习与AI蛋白质设计", .8),
+    ("Machine learning for protein expression", 0),
+    ("Conformational ensemble of small molecules using embeddings", 0),
+    ("Protein conformational ensembles from NMR", 0),
+])
+def test_protein_focus(config, title, expected):
+    paper = make_sample_paper(title=title, abstract="study")
+    assert match_interests(paper, {}, config.reranker.hybrid_llm)[0] == expected
 from zotero_arxiv_daily.reranker.hybrid_llm import HybridLlmReranker
 
 

@@ -41,7 +41,7 @@ source:
     # Sent papers are removed by recommendation history on subsequent runs.
     days: 14
     per_page: 200
-    max_results: 3000
+    max_results: 5000
     mailto: null
     api_key: ${oc.env:OPENALEX_API_KEY,''}
     issns:
@@ -98,6 +98,32 @@ source:
       - "2666-979X" # Cell Genomics
       # AI methods
       - "2522-5839" # Nature Machine Intelligence
+      # Molecular simulation, structural biology and drug discovery
+      - "1367-4803" # Bioinformatics
+      - "0006-3495" # Biophysical Journal
+      - "0022-2623" # Journal of Medicinal Chemistry
+      - "0192-8651" # Journal of Computational Chemistry
+      - "1948-7185" # The Journal of Physical Chemistry Letters
+      - "0961-8368" # Protein Science
+      - "0887-3585" # Proteins: Structure, Function, and Bioinformatics
+      - "1093-3263" # Journal of Molecular Graphics and Modelling
+      - "0920-654X" # Journal of Computer-Aided Molecular Design
+      - "1359-6446" # Drug Discovery Today
+      - "0968-0004" # Trends in Biochemical Sciences
+      - "2397-3358" # Nature Reviews Chemistry
+      # AI for science and protein engineering
+      - "2157-846X" # Nature Biomedical Engineering
+      - "2399-3669" # Communications Chemistry
+      - "2399-3642" # Communications Biology
+      - "3005-1452" # npj Drug Discovery
+      - "1554-8937" # ACS Chemical Biology
+      - "1948-5875" # ACS Medicinal Chemistry Letters
+      - "1741-0134" # Protein Engineering, Design and Selection
+      - "2635-0041" # Bioinformatics Advances
+      - "2001-0370" # Computational and Structural Biotechnology Journal
+      - "2632-2153" # Machine Learning: Science and Technology
+      - "2667-3185" # Artificial Intelligence in the Life Sciences
+      - "2666-3864" # Cell Reports Physical Science
 
 executor:
   debug: ${oc.env:DEBUG,null}
@@ -166,9 +192,11 @@ reranker:
     embedding_model: BAAI/bge-small-en-v1.5
     cache_path: .cache/zotero-corpus-embeddings.json
     cache_build_batch_size: 128
-    llm_candidate_num: 100
-    llm_interest_slots: 10
-    llm_global_candidate_num: 70
+    llm_candidate_num: 150
+    llm_interest_slots: 20
+    llm_global_candidate_num: 100
+    protein_design_bonus: 0.6
+    ensemble_representation_bonus: 0.8
     llm_high_impact_candidate_num: 30
     evidence_per_candidate: 5
     candidate_batch_size: 10

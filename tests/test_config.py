@@ -9,8 +9,11 @@ def test_openalex_journal_sources_keep_curated_high_impact_journals(config):
     issns = set(config.source.openalex.issns)
 
     assert config.source.openalex.days == 14
-    assert config.source.openalex.max_results == 3000
-    assert len(issns) == 48
+    assert config.source.openalex.max_results == 5000
+    assert len(issns) == 72
+    for issn in issns:
+        digits = [10 if c == "X" else int(c) for c in issn.replace("-", "")]
+        assert sum(d * w for d, w in zip(digits, range(8, 0, -1), strict=True)) % 11 == 0, issn
     assert len(config.source.openalex.issns) == len(issns)
     assert {
         "0028-0836",  # Nature
@@ -53,8 +56,9 @@ def test_high_impact_journal_bonuses_are_configured(config):
     assert bonuses["1089-5639"] < 0  # Journal of Physical Chemistry A
     assert config.reranker.venue_bonus_min_deepseek_score == 6.0
     hybrid = config.reranker.hybrid_llm
-    assert hybrid.llm_candidate_num == 100
-    assert hybrid.llm_global_candidate_num == 70
+    assert hybrid.llm_candidate_num == 150
+    assert hybrid.llm_global_candidate_num == 100
+    assert hybrid.llm_interest_slots == 20
     assert hybrid.llm_high_impact_candidate_num == 30
     assert hybrid.llm_high_impact_min_score == 0.20
     assert hybrid.evidence_per_candidate == 5

@@ -2,13 +2,14 @@
 
 import json
 import os
+import re
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from loguru import logger
 
-from .feedback import _matching_topics
+from .feedback import _matching_topics, _normalize_topic
 
 
 TOPICS = {
@@ -60,9 +61,22 @@ def load_interests() -> dict[str, float]:
         return {}
 
 
-def match_interests(paper, weights):
+def match_interests(paper, weights, config=None):
     text = f"{paper.title}\n{paper.abstract}"
-    return max(
+    recent = max(
         ((weight, topic) for topic, weight in weights.items() if _matching_topics(text, TOPICS[topic])),
         default=(0.0, ""),
     )
+    if not config:
+        return recent
+    normalized = _normalize_topic(text)
+    bonuses = [recent]
+    design = re.search(r"protein (?:sequence |binder |backbone )?design|design(?:ing)? (?:of )?(?:novel |new )?proteins?\b|蛋白质?设计", normalized)
+    ai = re.search(r"\bai\b|ai蛋白|artificial intelligence|deep learning|machine learning|generative|diffusion|flow matching|language model|neural network|人工智能|深度学习|生成式|扩散模型", normalized)
+    if (design and ai) or re.search(r"rfdiffusion|proteinmpnn|ligandmpnn", normalized):
+        bonuses.append((float(config.get("protein_design_bonus", 0)), "AI 蛋白质设计"))
+    ensemble = re.search(r"conformational ensembles?|protein ensembles?|构象(?:集合|系综)", normalized)
+    representation = re.search(r"representation learning|learn(?:ing|ed) (?:\w+ ){0,3}representations?|embeddings?|tokeniz|tokenis|latent representation|表征学习|表示学习|分词器", normalized)
+    if ensemble and representation and re.search(r"protein|蛋白", normalized):
+        bonuses.append((float(config.get("ensemble_representation_bonus", 0)), "蛋白质构象集合表征学习"))
+    return max(bonuses, key=lambda pair: pair[0])
