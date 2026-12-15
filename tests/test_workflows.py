@@ -29,6 +29,11 @@ def test_daily_email_schedule_runs_at_six_am_shanghai_time():
 
     assert "cron: '0 22 * * *'" in workflow
     assert "06:00 Asia/Shanghai" in workflow
+    assert "cron: '37 0 * * *'" in workflow
+    assert "cancel-in-progress: false" in workflow
+    assert "needs.delivery-check.outputs.due == 'true'" in workflow
+    assert "name=daily-delivery-$today" in workflow
+    assert "name: daily-delivery-${{ steps.receipt.outputs.day }}" in workflow
 
 
 def test_manual_preview_is_default_and_does_not_save_history():

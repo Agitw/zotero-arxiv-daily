@@ -580,6 +580,8 @@ def test_run_includes_every_successful_deepseek_eight_plus_paper_after_top_limit
 
 
 def test_run_filters_recommendation_history_and_records_only_emailed_papers(config, tmp_path, monkeypatch):
+    receipt = tmp_path / "outputs" / "delivery.txt"
+    monkeypatch.setenv("DAILY_DELIVERY_RECEIPT", str(receipt))
     import json
     from datetime import datetime, timedelta
     from zoneinfo import ZoneInfo
@@ -644,6 +646,7 @@ def test_run_filters_recommendation_history_and_records_only_emailed_papers(conf
     executor.run()
 
     assert seen_by_reranker == [selected, below_cutoff]
+    assert receipt.read_text(encoding="utf-8") == datetime.now(ZoneInfo("Asia/Shanghai")).date().isoformat()
     persisted = RecommendationHistory(history_path)
     assert persisted.filter_unseen([selected]) == []
     assert persisted.filter_unseen([below_cutoff]) == [below_cutoff]

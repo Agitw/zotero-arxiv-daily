@@ -187,7 +187,7 @@ That's all! Now you can test the workflow by manually triggering it:
 
 Then check the log and the receiver email after it finishes.
 
-The main workflow is scheduled for 22:00 UTC (06:00 Asia/Shanghai on the following calendar day). GitHub Actions cron starts are best-effort and may be delayed. You can change the schedule in `.github/workflows/main.yml`.
+The main workflow runs at 06:00 Asia/Shanghai with a fallback at 08:37. GitHub may delay or skip scheduled runs. The workflow serializes runs on each branch. After SMTP acceptance it publishes a date-only receipt for seven days. Scheduled and manual sends skip days with a receipt. Manual previews bypass this check. If receipt upload fails after SMTP acceptance, check the logs before retrying because a duplicate is possible.
 
 ### Local Running
 Supported by [uv](https://github.com/astral-sh/uv), this workflow can easily run on your local device if uv is installed:

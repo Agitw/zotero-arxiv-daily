@@ -9,6 +9,7 @@ from .recommendation_funnel import RecommendationFunnel
 from .recommendation_history import RecommendationHistory
 from .zotero_local import fetch_local_zotero_corpus
 from .feedback import FeedbackProfile, apply_feedback, fetch_github_issue_feedback, load_feedback_profile
+import os
 import random
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -356,6 +357,10 @@ class Executor:
             logger.info("Skipping email send because executor.skip_email is true")
             return
         send_email(self.config, email_content)
+        if receipt := os.getenv("DAILY_DELIVERY_RECEIPT"):
+            path = Path(receipt)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(datetime.now(SHANGHAI_TIMEZONE).date().isoformat(), encoding="utf-8")
         if recommendation_history is not None:
             recommendation_history.record(reranked_papers)
         funnel.observe("emailed", reranked_papers)

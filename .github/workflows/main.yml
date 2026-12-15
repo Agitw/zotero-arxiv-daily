@@ -9,13 +9,46 @@ on:
   schedule:
     # 06:00 Asia/Shanghai daily (22:00 UTC on the previous calendar day).
     - cron: '0 22 * * *'
+    # 08:37 Asia/Shanghai fallback, away from the top of the hour.
+    - cron: '37 0 * * *'
+
+concurrency:
+  group: daily-mail-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
+  actions: read
   contents: read
   issues: read
 
 jobs:
+  delivery-check:
+    runs-on: ubuntu-latest
+    outputs:
+      due: ${{ steps.check.outputs.due }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TZ: Asia/Shanghai
+          PREVIEW: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          due=true
+          if [[ "$PREVIEW" != true ]]; then
+            today=$(date +%F)
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=daily-delivery-$today" --jq '.total_count')
+            [[ "$count" =~ ^[0-9]+$ ]] || exit 1
+            if (( count > 0 )); then
+              echo "Delivery already recorded for $today"
+              due=false
+            fi
+          fi
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+
   calculate-and-send:
+    needs: delivery-check
+    if: needs.delivery-check.outputs.due == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -50,6 +83,7 @@ jobs:
 
       - name: Run script
         env:
+          DAILY_DELIVERY_RECEIPT: outputs/delivery.txt
           SKIP_EMAIL: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
           ZOTERO_ID: ${{ secrets.ZOTERO_ID }}
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
@@ -67,6 +101,20 @@ jobs:
           echo "Use custom config: "
           cat config/custom.yaml
           uv run src/zotero_arxiv_daily/main.py
+
+      - name: Check SMTP receipt
+        id: receipt
+        if: always() && !inputs.dry_run && hashFiles('outputs/delivery.txt') != ''
+        run: echo "day=$(cat outputs/delivery.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Record delivery
+        if: always() && steps.receipt.outputs.day != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-delivery-${{ steps.receipt.outputs.day }}
+          path: outputs/delivery.txt
+          retention-days: 7
+          if-no-files-found: error
 
       - name: Save recommendation history
         if: success() && !inputs.dry_run && hashFiles('.cache/recommendation-history.json') != ''
